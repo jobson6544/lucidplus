@@ -10,9 +10,15 @@
 *.userosscache
 *.sln.docstates
 
-# ── User uploads (don't commit property photos) ───────
+# ── User uploads ──────────────────────────────────────
+# Ignore all uploads by default (don't commit user-uploaded files)
 LucidPlus.API/wwwroot/uploads/*
+# But keep the placeholder and the seeded demo images
 !LucidPlus.API/wwwroot/uploads/.gitkeep
+!LucidPlus.API/wwwroot/uploads/3841433e-f864-4bf8-8622-3baa3f9f8d4c.webp
+!LucidPlus.API/wwwroot/uploads/6decfa6f-2c8a-4b5a-8bab-db03d0329e4e.jpg
+!LucidPlus.API/wwwroot/uploads/c65229e5-86b5-4f8b-b3f9-b4a0b1739e5e.webp
+!LucidPlus.API/wwwroot/uploads/d5375d64-037d-4911-a476-6c7e5ed6c4ac.jpg
 
 # ── Secrets / environment-specific config ─────────────
 # Uncomment if you store secrets here:
