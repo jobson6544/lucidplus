@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Property Details – LucidPlus</title>
+  <link rel="stylesheet" href="css/global.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <style>
+    body { padding-top: var(--navbar-h); }
+    .detail-layout { display: grid; grid-template-columns: 1fr 380px; gap: var(--sp-8); padding: var(--sp-8) 0; }
+    .gallery { border-radius: var(--radius-2xl); overflow: hidden; aspect-ratio: 16/9; background: var(--clr-bg-3); cursor: pointer; position: relative; }
+    .gallery img { width: 100%; height: 100%; object-fit: cover; }
+    .gallery-thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-2); margin-top: var(--sp-3); }
+    .gallery-thumb { aspect-ratio: 4/3; border-radius: var(--radius-sm); overflow: hidden; cursor: pointer; border: 2px solid transparent; transition: var(--transition-fast); }
+    .gallery-thumb.active { border-color: var(--clr-primary); }
+    .gallery-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .detail-section { margin-top: var(--sp-8); }
+    .detail-section h3 { font-size: var(--text-xl); margin-bottom: var(--sp-4); padding-bottom: var(--sp-3); border-bottom: 1px solid var(--clr-border); }
+    .amenity-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--sp-3); }
+    .amenity-item { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3); background: var(--clr-surface); border: 1px solid var(--clr-border); border-radius: var(--radius-md); font-size: var(--text-sm); color: var(--clr-text-2); }
+
+    /* Booking card */
+    .booking-widget {
+      background: var(--clr-surface); border: 1px solid var(--clr-border); border-radius: var(--radius-2xl);
+      padding: var(--sp-6); position: sticky; top: calc(var(--navbar-h) + var(--sp-4));
+      box-shadow: var(--shadow-lg);
+    }
+    .price-display { font-family: var(--font-display); font-size: var(--text-4xl); font-weight: 800; color: var(--clr-accent); }
+    .price-display span { font-size: var(--text-base); color: var(--clr-text-3); font-family: var(--font-sans); font-weight: 400; }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed; inset: 0; z-index: 3000; background: rgba(0,0,0,0.92);
+      display: flex; align-items: center; justify-content: center;
+      animation: fadeIn 0.2s ease;
+    }
+    .lightbox img { max-width: 90vw; max-height: 85vh; border-radius: var(--radius-lg); object-fit: contain; }
+    .lightbox-close { position: absolute; top: 24px; right: 24px; background: rgba(255,255,255,0.1); border: none; color: white; width: 44px; height: 44px; border-radius: 50%; font-size: 1.2rem; cursor: pointer; transition: var(--transition-fast); }
+    .lightbox-close:hover { background: rgba(255,255,255,0.2); }
+    .lightbox-prev, .lightbox-next { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,0.1); border: none; color: white; width: 48px; height: 48px; border-radius: 50%; font-size: 1.3rem; cursor: pointer; transition: var(--transition-fast); }
+    .lightbox-prev { left: 24px; }
+    .lightbox-next { right: 24px; }
+    .lightbox-prev:hover, .lightbox-next:hover { background: rgba(255,255,255,0.2); }
+
+    @media (max-width: 900px) {
+      .detail-layout { grid-template-columns: 1fr; }
+      .booking-widget { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <div id="page-loader"><div class="spinner"></div></div>
+  <div id="toast-container"></div>
+  <header class="navbar" id="navbar"></header>
+
+  <!-- Lightbox -->
+  <div class="lightbox hidden" id="lightbox">
+    <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+    <button class="lightbox-prev" onclick="lightboxNav(-1)">‹</button>
+    <img id="lightbox-img" src="" alt="" />
+    <button class="lightbox-next" onclick="lightboxNav(1)">›</button>
+  </div>
+
+  <!-- Booking Modal -->
+  <div class="modal-overlay hidden" id="booking-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title">📅 Book This Property</h2>
+        <button class="modal-close" onclick="closeBookingModal()">✕</button>
+      </div>
+      <div id="modal-property-name" style="color:var(--clr-text-2);font-size:var(--text-sm);margin-bottom:var(--sp-6)"></div>
+      <form id="booking-form" class="flex-col gap-5" novalidate>
+        <div class="form-group">
+          <label class="form-label required">Move-in Date</label>
+          <input type="date" id="book-date" class="form-input" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label required">Duration (months)</label>
+          <select id="book-duration" class="form-select">
+            <option value="1">1 month</option>
+            <option value="3">3 months</option>
+            <option value="6">6 months</option>
+            <option value="12" selected>12 months (1 year)</option>
+            <option value="24">24 months (2 years)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Message to Owner (optional)</label>
+          <textarea id="book-message" class="form-textarea" placeholder="Tell the owner about yourself…" rows="3"></textarea>
+        </div>
+        <div id="booking-total" style="background:rgba(0,212,170,0.08);border:1px solid rgba(0,212,170,0.2);border-radius:var(--radius-md);padding:var(--sp-4);font-size:var(--text-sm)"></div>
+        <button type="submit" class="btn btn-primary btn-full btn-lg" id="book-submit-btn">
+          Send Booking Request 🚀
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="container">
+    <div id="detail-content">
+      <div class="empty-state mt-8"><div class="spinner" style="margin:0 auto"></div></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { renderNavbar, hideLoader, showToast, getParam, formatCurrency, formatDate, getPropertyTypeBadge, requireAuth, logout } from './js/utils.js';
+    import { PropertiesAPI, BookingsAPI } from './js/api.js';
+    import { UserStore } from './js/api.js';
+
+    let property = null;
+    let lightboxImages = [];
+    let lightboxIdx = 0;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      renderNavbar();
+      const id = getParam('id');
+      if (!id) { window.location.href = 'dashboard-renter.html'; return; }
+
+      try {
+        property = await PropertiesAPI.getById(id);
+        renderDetail(property);
+      } catch (err) {
+        document.getElementById('detail-content').innerHTML = `
+          <div class="empty-state mt-8"><div class="empty-icon">⚠️</div><h3>Property not found</h3><a href="dashboard-renter.html" class="btn btn-primary mt-4">Back to Browse</a></div>`;
+      }
+      hideLoader();
+    });
+
+    function renderDetail(p) {
+      lightboxImages = p.images.map(i => i.imageUrl);
+
+      const imgs = p.images.length > 0
+        ? p.images
+        : [{ imageUrl: null, isPrimary: true }];
+
+      const mainImg = imgs[0].imageUrl
+        ? `<img id="main-img" src="${imgs[0].imageUrl}" alt="${p.title}" onclick="openLightbox(0)" />`
+        : `<div class="img-placeholder" style="height:100%"><span class="icon" style="font-size:4rem">🏠</span><span>No images yet</span></div>`;
+
+      const thumbs = imgs.slice(0, 4).map((img, i) =>
+        img.imageUrl
+          ? `<div class="gallery-thumb ${i === 0 ? 'active' : ''}" onclick="switchImage(${i})"><img src="${img.imageUrl}" alt="Photo ${i+1}"/></div>`
+          : ''
+      ).join('');
+
+      const amenityIcons = { WiFi: '📶', Parking: '🚗', Pool: '🏊', Gym: '💪', Garden: '🌿', 'Pet Friendly': '🐾', Furnished: '🛋', Balcony: '🌅', Elevator: '🛗', Doorman: '👮', Laundry: '👕', Dishwasher: '🍽', 'Air Conditioning': '❄️', 'Washer/Dryer': '🫧', Storage: '📦', 'Concierge': '🎩', 'Rooftop Terrace': '🌃' };
+
+      const user = UserStore.get();
+      const canBook = user && user.role === 'Renter';
+
+      document.getElementById('detail-content').innerHTML = `
+        <div style="margin-bottom:var(--sp-4);margin-top:var(--sp-4)">
+          <a href="dashboard-renter.html" style="color:var(--clr-text-2);font-size:var(--text-sm)">← Back to Browse</a>
+        </div>
+        <div class="detail-layout">
+          <div>
+            <!-- Gallery -->
+            <div class="gallery">${mainImg}</div>
+            ${imgs.length > 1 ? `<div class="gallery-thumbs">${thumbs}</div>` : ''}
+
+            <!-- Info -->
+            <div class="detail-section">
+              <div class="flex items-center gap-3 flex-wrap" style="margin-bottom:var(--sp-3)">
+                ${getPropertyTypeBadge(p.propertyType)}
+                ${p.isApproved ? '<span class="badge badge-success">✓ Verified</span>' : '<span class="badge badge-warning">Pending Approval</span>'}
+              </div>
+              <h1 style="font-size:var(--text-3xl);margin-bottom:var(--sp-2)">${p.title}</h1>
+              <p style="color:var(--clr-text-2);font-size:var(--text-sm);margin-bottom:var(--sp-5)">📍 ${p.address}</p>
+              <div class="flex gap-6 flex-wrap" style="margin-bottom:var(--sp-6)">
+                <div style="text-align:center"><div style="font-size:1.5rem">🛏</div><div style="font-weight:600">${p.bedrooms > 0 ? p.bedrooms : 'Studio'}</div><div style="font-size:var(--text-xs);color:var(--clr-text-3)">Bedrooms</div></div>
+                <div style="text-align:center"><div style="font-size:1.5rem">🚿</div><div style="font-weight:600">${p.bathrooms}</div><div style="font-size:var(--text-xs);color:var(--clr-text-3)">Bathrooms</div></div>
+                <div style="text-align:center"><div style="font-size:1.5rem">📅</div><div style="font-weight:600;font-size:var(--text-sm)">${formatDate(p.availableFrom)}</div><div style="font-size:var(--text-xs);color:var(--clr-text-3)">Available</div></div>
+                <div style="text-align:center"><div style="font-size:1.5rem">👤</div><div style="font-weight:600;font-size:var(--text-sm)">${p.ownerName}</div><div style="font-size:var(--text-xs);color:var(--clr-text-3)">Owner</div></div>
+              </div>
+            </div>
+
+            <!-- Description -->
+            <div class="detail-section">
+              <h3>About This Property</h3>
+              <p style="color:var(--clr-text-2);line-height:1.8">${p.description}</p>
+            </div>
+
+            <!-- Amenities -->
+            ${p.amenities.length > 0 ? `
+            <div class="detail-section">
+              <h3>Amenities</h3>
+              <div class="amenity-grid">
+                ${p.amenities.map(a => `<div class="amenity-item">${amenityIcons[a] || '✓'} ${a}</div>`).join('')}
+              </div>
+            </div>` : ''}
+          </div>
+
+          <!-- Booking Widget -->
+          <div>
+            <div class="booking-widget">
+              <div class="price-display">${formatCurrency(p.rentPerMonth)}<span>/month</span></div>
+              <div style="color:var(--clr-text-3);font-size:var(--text-xs);margin-bottom:var(--sp-5)">Utilities may not be included</div>
+
+              <div class="divider"></div>
+
+              <div style="font-size:var(--text-sm);color:var(--clr-text-2);margin-bottom:var(--sp-4)">
+                <div style="display:flex;justify-content:space-between;margin-bottom:var(--sp-2)"><span>📍 Location</span><span style="color:var(--clr-text)">${p.address.split(',').slice(-2).join(',').trim()}</span></div>
+                <div style="display:flex;justify-content:space-between;margin-bottom:var(--sp-2)"><span>📅 Available</span><span style="color:var(--clr-text)">${formatDate(p.availableFrom)}</span></div>
+                <div style="display:flex;justify-content:space-between)"><span>🏠 Type</span><span style="color:var(--clr-text)">${p.propertyType}</span></div>
+              </div>
+
+              <div class="divider"></div>
+
+              ${canBook ? `
+                <button class="btn btn-primary btn-full btn-lg" onclick="openBookingModal()" style="margin-bottom:var(--sp-3)">
+                  📅 Request to Book
+                </button>
+                <p style="text-align:center;font-size:var(--text-xs);color:var(--clr-text-3)">No payment required until owner approves</p>
+              ` : user ? `
+                <div style="background:rgba(108,99,255,0.08);border:1px solid rgba(108,99,255,0.2);border-radius:var(--radius-lg);padding:var(--sp-4);text-align:center;font-size:var(--text-sm);color:var(--clr-text-2)">
+                  Only Renters can book properties.<br/><a href="signup.html?role=Renter">Sign up as Renter</a>
+                </div>
+              ` : `
+                <a href="login.html" class="btn btn-primary btn-full btn-lg">Sign In to Book</a>
+              `}
+            </div>
+          </div>
+        </div>`;
+
+      // Setup gallery thumbnails
+      document.querySelectorAll('.gallery-thumb').forEach((thumb, i) => {
+        thumb.addEventListener('click', () => switchImage(i));
+      });
+    }
+
+    window.switchImage = (idx) => {
+      const img = property.images[idx];
+      if (!img) return;
+      document.getElementById('main-img').src = img.imageUrl;
+      document.querySelectorAll('.gallery-thumb').forEach((t, i) => t.classList.toggle('active', i === idx));
+      lightboxIdx = idx;
+    };
+
+    window.openLightbox = (idx) => {
+      if (!lightboxImages.length) return;
+      lightboxIdx = idx;
+      document.getElementById('lightbox-img').src = lightboxImages[idx];
+      document.getElementById('lightbox').classList.remove('hidden');
+    };
+    window.closeLightbox = () => document.getElementById('lightbox').classList.add('hidden');
+    window.lightboxNav = (dir) => {
+      lightboxIdx = (lightboxIdx + dir + lightboxImages.length) % lightboxImages.length;
+      document.getElementById('lightbox-img').src = lightboxImages[lightboxIdx];
+    };
+    document.getElementById('lightbox').addEventListener('click', (e) => {
+      if (e.target === document.getElementById('lightbox')) closeLightbox();
+    });
+
+    window.openBookingModal = () => {
+      document.getElementById('modal-property-name').textContent = `📍 ${property.title}`;
+      document.getElementById('book-date').min = new Date().toISOString().split('T')[0];
+      updateBookingTotal();
+      document.getElementById('booking-modal').classList.remove('hidden');
+    };
+    window.closeBookingModal = () => document.getElementById('booking-modal').classList.add('hidden');
+
+    function updateBookingTotal() {
+      const duration = parseInt(document.getElementById('book-duration').value);
+      const total = property.rentPerMonth * duration;
+      document.getElementById('booking-total').innerHTML = `
+        <div style="display:flex;justify-content:space-between;margin-bottom:var(--sp-2)"><span>Monthly Rent</span><span>${formatCurrency(property.rentPerMonth)}</span></div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:var(--sp-2)"><span>Duration</span><span>${duration} months</span></div>
+        <div style="display:flex;justify-content:space-between;font-weight:700;color:var(--clr-accent)"><span>Total</span><span>${formatCurrency(total)}</span></div>`;
+    }
+    document.getElementById('book-duration').addEventListener('change', updateBookingTotal);
+
+    document.getElementById('booking-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const date = document.getElementById('book-date').value;
+      const duration = document.getElementById('book-duration').value;
+      const message = document.getElementById('book-message').value;
+
+      if (!date) { showToast('Please select a move-in date', 'warning'); return; }
+
+      const btn = document.getElementById('book-submit-btn');
+      btn.disabled = true; btn.textContent = 'Sending…';
+
+      try {
+        await BookingsAPI.create({ propertyId: property.id, moveInDate: date, durationMonths: parseInt(duration), message });
+        showToast('Booking request sent! ✅ The owner will review it.', 'success');
+        closeBookingModal();
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Send Booking Request 🚀';
+      }
+    });
+  </script>
+</body>
+</html>

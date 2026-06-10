@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Dashboard – LucidPlus</title>
+  <link rel="stylesheet" href="css/global.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <style>
+    body { padding-top: var(--navbar-h); }
+    .dash-header { padding: var(--sp-8) 0 var(--sp-6); border-bottom: 1px solid var(--clr-border); margin-bottom: var(--sp-8); }
+    .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-4); margin-bottom: var(--sp-8); }
+    .search-input { background: var(--clr-surface); border: 1px solid var(--clr-border); border-radius: var(--radius-md); color: var(--clr-text); padding: var(--sp-2) var(--sp-4); font-size: var(--text-sm); outline: none; width: 260px; }
+    .search-input:focus { border-color: var(--clr-primary); }
+
+    /* Chart */
+    .mini-chart { display: flex; align-items: flex-end; gap: 4px; height: 60px; }
+    .chart-bar { flex: 1; border-radius: 3px 3px 0 0; min-width: 8px; transition: var(--transition); }
+    .chart-bar:hover { opacity: 0.8; }
+
+    @media (max-width: 900px) { .metrics-grid { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <div id="page-loader"><div class="spinner"></div></div>
+  <div id="toast-container"></div>
+  <header class="navbar" id="navbar"></header>
+
+  <div class="container">
+    <div class="dash-header">
+      <div class="flex justify-between items-center flex-wrap gap-4">
+        <div>
+          <h1>Admin Dashboard ⚙️</h1>
+          <p style="color:var(--clr-text-2);margin-top:var(--sp-2)">Platform overview and moderation tools</p>
+        </div>
+        <div class="flex gap-3 items-center">
+          <span class="badge badge-danger" style="padding:var(--sp-2) var(--sp-3)" id="pending-badge">0 pending</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Metrics -->
+    <div class="metrics-grid" id="metrics-grid">
+      <div class="empty-state" style="grid-column:1/-1"><div class="spinner" style="margin:0 auto"></div></div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs" style="margin-bottom:var(--sp-6)">
+      <button class="tab-btn active" data-tab="listings">🏠 All Listings</button>
+      <button class="tab-btn" data-tab="users">👥 All Users</button>
+      <button class="tab-btn" data-tab="overview">📊 Overview</button>
+    </div>
+
+    <!-- Listings Tab -->
+    <div class="tab-panel active" id="panel-listings">
+      <div class="flex justify-between items-center mb-6 flex-wrap gap-3">
+        <input type="text" class="search-input" id="listing-search" placeholder="🔍 Search listings…" />
+        <div class="flex gap-2">
+          <select id="listing-filter" class="sort-select">
+            <option value="all">All Status</option>
+            <option value="pending">Pending Approval</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
+      </div>
+      <div id="listings-container">
+        <div class="empty-state"><div class="spinner" style="margin:0 auto"></div></div>
+      </div>
+    </div>
+
+    <!-- Users Tab -->
+    <div class="tab-panel" id="panel-users">
+      <div class="flex justify-between items-center mb-6 flex-wrap gap-3">
+        <input type="text" class="search-input" id="user-search" placeholder="🔍 Search users…" />
+        <select id="user-filter" class="sort-select">
+          <option value="all">All Roles</option>
+          <option value="Owner">Owners</option>
+          <option value="Renter">Renters</option>
+        </select>
+      </div>
+      <div id="users-container">
+        <div class="empty-state"><div class="spinner" style="margin:0 auto"></div></div>
+      </div>
+    </div>
+
+    <!-- Overview Tab -->
+    <div class="tab-panel" id="panel-overview">
+      <div class="grid-2 mt-4" style="gap:var(--sp-6)">
+        <!-- Booking breakdown -->
+        <div class="stat-card">
+          <h3 style="margin-bottom:var(--sp-5)">📊 Booking Status Breakdown</h3>
+          <div id="booking-chart" style="margin-bottom:var(--sp-4)"></div>
+          <div id="booking-legend" class="flex-col gap-2"></div>
+        </div>
+        <!-- Quick stats -->
+        <div class="stat-card">
+          <h3 style="margin-bottom:var(--sp-5)">💰 Revenue Potential</h3>
+          <div id="revenue-display" style="font-family:var(--font-display);font-size:var(--text-4xl);font-weight:800;color:var(--clr-accent);margin-bottom:var(--sp-3)">—</div>
+          <p style="color:var(--clr-text-2);font-size:var(--text-sm)">Combined monthly rent of all active listings</p>
+          <div class="divider"></div>
+          <div id="quick-stats" class="flex-col gap-3"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { renderNavbar, hideLoader, showToast, requireAuth, formatCurrency, formatDate, getStatusBadge } from './js/utils.js';
+    import { AdminAPI } from './js/api.js';
+
+    let allListings = [], allUsers = [], metricsData = null;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!requireAuth(['Admin'])) return;
+      renderNavbar();
+
+      await Promise.all([loadMetrics(), loadListings(), loadUsers()]);
+      hideLoader();
+
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+          if (btn.dataset.tab === 'overview') renderOverview();
+        });
+      });
+
+      // Search & filter
+      document.getElementById('listing-search').addEventListener('input', renderListingsTable);
+      document.getElementById('listing-filter').addEventListener('change', renderListingsTable);
+      document.getElementById('user-search').addEventListener('input', renderUsersTable);
+      document.getElementById('user-filter').addEventListener('change', renderUsersTable);
+    });
+
+    async function loadMetrics() {
+      try {
+        metricsData = await AdminAPI.getMetrics();
+        document.getElementById('pending-badge').textContent = `${metricsData.pendingApprovals} pending approvals`;
+        document.getElementById('metrics-grid').innerHTML = `
+          <div class="stat-card"><div class="stat-icon" style="background:rgba(108,99,255,0.12)">👥</div><div class="stat-value">${metricsData.totalUsers}</div><div class="stat-label">Total Users</div></div>
+          <div class="stat-card"><div class="stat-icon" style="background:rgba(0,212,170,0.12)">🏠</div><div class="stat-value">${metricsData.activeListings}</div><div class="stat-label">Active Listings</div></div>
+          <div class="stat-card"><div class="stat-icon" style="background:rgba(245,158,11,0.12)">⏳</div><div class="stat-value">${metricsData.pendingApprovals}</div><div class="stat-label">Pending Approvals</div></div>
+          <div class="stat-card"><div class="stat-icon" style="background:rgba(16,185,129,0.12)">✅</div><div class="stat-value">${metricsData.confirmedBookings}</div><div class="stat-label">Confirmed Bookings</div></div>
+        `;
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function loadListings() {
+      try {
+        allListings = await AdminAPI.getListings();
+        renderListingsTable();
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    function renderListingsTable() {
+      const search = document.getElementById('listing-search').value.toLowerCase();
+      const filter = document.getElementById('listing-filter').value;
+      let data = allListings.filter(l => {
+        const matchSearch = !search || l.title.toLowerCase().includes(search) || l.ownerName.toLowerCase().includes(search);
+        const matchFilter = filter === 'all' || (filter === 'pending' && !l.isApproved && l.isActive) || (filter === 'active' && l.isApproved && l.isActive) || (filter === 'inactive' && !l.isActive);
+        return matchSearch && matchFilter;
+      });
+
+      const container = document.getElementById('listings-container');
+      if (!data.length) { container.innerHTML = '<div class="empty-state"><div class="empty-icon">🔍</div><h3>No listings found</h3></div>'; return; }
+
+      container.innerHTML = `
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>Title</th><th>Owner</th><th>Type</th><th>Rent/mo</th><th>Status</th><th>Listed</th><th>Actions</th></tr></thead>
+            <tbody>${data.map(l => `
+              <tr>
+                <td style="color:var(--clr-text);font-weight:500;max-width:220px">${l.title}</td>
+                <td>${l.ownerName}</td>
+                <td><span class="badge badge-muted">${l.propertyType}</span></td>
+                <td style="color:var(--clr-accent);font-weight:600">${formatCurrency(l.rentPerMonth)}</td>
+                <td>${!l.isActive ? '<span class="badge badge-danger">Inactive</span>' : !l.isApproved ? '<span class="badge badge-warning">Pending</span>' : '<span class="badge badge-success">Active</span>'}</td>
+                <td style="font-size:var(--text-xs)">${formatDate(l.createdAt)}</td>
+                <td>
+                  <div class="flex gap-2 flex-wrap">
+                    ${!l.isApproved && l.isActive ? `<button class="btn btn-success btn-sm" onclick="approveListing('${l.id}')">✅ Approve</button>` : ''}
+                    <button class="btn ${l.isActive ? 'btn-danger' : 'btn-outline'} btn-sm" onclick="toggleListing('${l.id}')">${l.isActive ? '🚫 Deactivate' : '✅ Activate'}</button>
+                  </div>
+                </td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    async function loadUsers() {
+      try {
+        allUsers = await AdminAPI.getUsers();
+        renderUsersTable();
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    function renderUsersTable() {
+      const search = document.getElementById('user-search').value.toLowerCase();
+      const filter = document.getElementById('user-filter').value;
+      let data = allUsers.filter(u => {
+        const matchSearch = !search || u.fullName.toLowerCase().includes(search) || u.email.toLowerCase().includes(search);
+        const matchFilter = filter === 'all' || u.role === filter;
+        return matchSearch && matchFilter;
+      });
+
+      const container = document.getElementById('users-container');
+      if (!data.length) { container.innerHTML = '<div class="empty-state"><div class="empty-icon">👥</div><h3>No users found</h3></div>'; return; }
+
+      container.innerHTML = `
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Properties</th><th>Bookings</th><th>Status</th><th>Joined</th><th>Action</th></tr></thead>
+            <tbody>${data.map(u => `
+              <tr>
+                <td style="color:var(--clr-text);font-weight:500">${u.fullName}</td>
+                <td style="font-size:var(--text-xs)">${u.email}</td>
+                <td><span class="badge ${u.role === 'Admin' ? 'badge-primary' : u.role === 'Owner' ? 'badge-accent' : 'badge-muted'}">${u.role}</span></td>
+                <td>${u.propertyCount}</td>
+                <td>${u.bookingCount}</td>
+                <td>${u.isActive ? '<span class="badge badge-success">Active</span>' : '<span class="badge badge-danger">Inactive</span>'}</td>
+                <td style="font-size:var(--text-xs)">${formatDate(u.createdAt)}</td>
+                <td>
+                  ${u.role !== 'Admin' ? `<button class="btn ${u.isActive ? 'btn-danger' : 'btn-success'} btn-sm" onclick="toggleUser('${u.id}')">${u.isActive ? '🚫 Deactivate' : '✅ Activate'}</button>` : '<span style="color:var(--clr-text-3);font-size:var(--text-xs)">Protected</span>'}
+                </td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function renderOverview() {
+      if (!metricsData) return;
+      const total = metricsData.totalBookings || 1;
+      const bars = [
+        { label: 'Pending', value: metricsData.pendingBookings, color: 'var(--clr-warning)' },
+        { label: 'Confirmed', value: metricsData.confirmedBookings, color: 'var(--clr-success)' },
+        { label: 'Rejected', value: metricsData.rejectedBookings, color: 'var(--clr-danger)' },
+      ];
+      document.getElementById('booking-chart').innerHTML = `
+        <div class="mini-chart" style="height:80px">
+          ${bars.map(b => `<div class="chart-bar" style="height:${Math.max(8, (b.value / total) * 80)}px;background:${b.color};flex:1" title="${b.label}: ${b.value}"></div>`).join('')}
+        </div>`;
+      document.getElementById('booking-legend').innerHTML = bars.map(b => `
+        <div class="flex items-center gap-3 justify-between">
+          <div class="flex items-center gap-2"><div style="width:12px;height:12px;border-radius:3px;background:${b.color}"></div><span style="font-size:var(--text-sm)">${b.label}</span></div>
+          <span style="font-weight:600">${b.value}</span>
+        </div>`).join('');
+
+      document.getElementById('revenue-display').textContent = formatCurrency(metricsData.totalRevenuePotential);
+      document.getElementById('quick-stats').innerHTML = `
+        <div class="flex justify-between"><span style="color:var(--clr-text-2)">Total Owners</span><strong>${metricsData.totalOwners}</strong></div>
+        <div class="flex justify-between"><span style="color:var(--clr-text-2)">Total Renters</span><strong>${metricsData.totalRenters}</strong></div>
+        <div class="flex justify-between"><span style="color:var(--clr-text-2)">Pending Approvals</span><strong style="color:var(--clr-warning)">${metricsData.pendingApprovals}</strong></div>
+        <div class="flex justify-between"><span style="color:var(--clr-text-2)">Total Bookings</span><strong>${metricsData.totalBookings}</strong></div>`;
+    }
+
+    window.approveListing = async (id) => {
+      try {
+        await AdminAPI.approveListing(id);
+        showToast('Listing approved!', 'success');
+        loadListings(); loadMetrics();
+      } catch (err) { showToast(err.message, 'error'); }
+    };
+
+    window.toggleListing = async (id) => {
+      try {
+        await AdminAPI.toggleListing(id);
+        showToast('Listing status updated.', 'success');
+        loadListings(); loadMetrics();
+      } catch (err) { showToast(err.message, 'error'); }
+    };
+
+    window.toggleUser = async (id) => {
+      try {
+        await AdminAPI.toggleUser(id);
+        showToast('User status updated.', 'success');
+        loadUsers();
+      } catch (err) { showToast(err.message, 'error'); }
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Create Account – LucidPlus</title>
+  <meta name="description" content="Join LucidPlus as a property owner or renter. Sign up for free in minutes." />
+  <link rel="stylesheet" href="css/global.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <style>
+    body { background: var(--gradient-hero); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: var(--sp-6); }
+    .auth-wrapper { width: 100%; max-width: 480px; }
+    .auth-logo { text-align: center; margin-bottom: var(--sp-8); }
+    .auth-logo a { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 800; background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .auth-card { background: var(--clr-surface); border: 1px solid var(--clr-border); border-radius: var(--radius-2xl); padding: var(--sp-10); box-shadow: var(--shadow-xl); animation: fadeInUp 0.5s ease; }
+    .auth-footer { text-align: center; margin-top: var(--sp-6); font-size: var(--text-sm); color: var(--clr-text-2); }
+    .role-selector { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); margin-bottom: var(--sp-6); }
+    .role-card {
+      padding: var(--sp-4); border: 2px solid var(--clr-border); border-radius: var(--radius-lg);
+      cursor: pointer; transition: var(--transition-fast); text-align: center;
+      background: var(--clr-bg-2);
+    }
+    .role-card.selected { border-color: var(--clr-primary); background: rgba(108,99,255,0.08); }
+    .role-card:hover { border-color: var(--clr-border-2); }
+    .role-card .role-icon { font-size: 2rem; margin-bottom: var(--sp-2); }
+    .role-card .role-name { font-weight: 600; font-size: var(--text-sm); }
+    .role-card .role-desc { color: var(--clr-text-3); font-size: var(--text-xs); margin-top: 2px; }
+    .orb { position: fixed; border-radius: 50%; filter: blur(80px); pointer-events: none; }
+    .orb-1 { width: 500px; height: 500px; background: rgba(108,99,255,0.08); top: -20%; right: -10%; }
+    .orb-2 { width: 400px; height: 400px; background: rgba(0,212,170,0.06); bottom: -10%; left: -5%; }
+  </style>
+</head>
+<body>
+  <div id="toast-container"></div>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+
+  <div class="auth-wrapper">
+    <div class="auth-logo"><a href="index.html">🏡 LucidPlus</a></div>
+
+    <div class="auth-card">
+      <h1 style="font-size:var(--text-2xl);margin-bottom:var(--sp-2)">Create your account ✨</h1>
+      <p style="color:var(--clr-text-2);font-size:var(--text-sm);margin-bottom:var(--sp-6)">Join thousands of owners and renters on LucidPlus</p>
+
+      <!-- Role selector -->
+      <div class="form-group" style="margin-bottom:var(--sp-4)">
+        <label class="form-label">I want to…</label>
+        <div class="role-selector">
+          <div class="role-card selected" id="role-renter" onclick="selectRole('Renter')">
+            <div class="role-icon">🔍</div>
+            <div class="role-name">Find a Rental</div>
+            <div class="role-desc">Browse & book properties</div>
+          </div>
+          <div class="role-card" id="role-owner" onclick="selectRole('Owner')">
+            <div class="role-icon">🏠</div>
+            <div class="role-name">List Property</div>
+            <div class="role-desc">Manage & rent out properties</div>
+          </div>
+        </div>
+        <input type="hidden" id="selected-role" value="Renter" />
+      </div>
+
+      <form id="signup-form" novalidate>
+        <div class="flex-col gap-5">
+          <div class="form-group">
+            <label class="form-label required" for="fullname">Full Name</label>
+            <input type="text" id="fullname" class="form-input" placeholder="John Smith" autocomplete="name" required />
+            <span class="form-error hidden" id="name-error">⚠ Full name is required.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label required" for="email">Email Address</label>
+            <input type="email" id="email" class="form-input" placeholder="you@example.com" autocomplete="email" required />
+            <span class="form-error hidden" id="email-error">⚠ Please enter a valid email.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label required" for="password">Password</label>
+            <div style="position:relative">
+              <input type="password" id="password" class="form-input" placeholder="Min 8 characters" autocomplete="new-password" required style="padding-right:3rem" />
+              <button type="button" id="toggle-pw" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--clr-text-3);cursor:pointer;font-size:1.1rem">👁</button>
+            </div>
+            <span class="form-error hidden" id="pw-error">⚠ Password must be at least 8 characters.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label required" for="confirm-password">Confirm Password</label>
+            <input type="password" id="confirm-password" class="form-input" placeholder="Repeat your password" autocomplete="new-password" required />
+            <span class="form-error hidden" id="cpw-error">⚠ Passwords do not match.</span>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-full btn-lg" id="signup-btn">
+            <span id="signup-text">Create Account</span>
+            <span id="signup-spinner" class="hidden" style="width:18px;height:18px;border:2px solid rgba(255,255,255,0.3);border-top-color:white;border-radius:50%;animation:spin 0.8s linear infinite"></span>
+          </button>
+        </div>
+      </form>
+
+      <div class="auth-footer">
+        Already have an account? <a href="login.html">Sign in</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { AuthAPI, TokenStore, UserStore } from './js/api.js';
+    import { showToast, initToasts, redirectIfLoggedIn } from './js/utils.js';
+
+    initToasts();
+    redirectIfLoggedIn();
+
+    // Pre-select role from URL param
+    const urlRole = new URLSearchParams(window.location.search).get('role');
+    if (urlRole === 'Owner') selectRole('Owner');
+
+    window.selectRole = (role) => {
+      document.getElementById('selected-role').value = role;
+      document.getElementById('role-renter').classList.toggle('selected', role === 'Renter');
+      document.getElementById('role-owner').classList.toggle('selected', role === 'Owner');
+    };
+
+    document.getElementById('toggle-pw').addEventListener('click', () => {
+      const pw = document.getElementById('password');
+      pw.type = pw.type === 'password' ? 'text' : 'password';
+    });
+
+    document.getElementById('signup-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fullName = document.getElementById('fullname').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const confirm = document.getElementById('confirm-password').value;
+      const role = document.getElementById('selected-role').value;
+
+      // Reset errors
+      ['name-error','email-error','pw-error','cpw-error'].forEach(id => document.getElementById(id).classList.add('hidden'));
+
+      let valid = true;
+      if (!fullName) { document.getElementById('name-error').classList.remove('hidden'); valid = false; }
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { document.getElementById('email-error').classList.remove('hidden'); valid = false; }
+      if (!password || password.length < 8) { document.getElementById('pw-error').classList.remove('hidden'); valid = false; }
+      if (password !== confirm) { document.getElementById('cpw-error').classList.remove('hidden'); valid = false; }
+      if (!valid) return;
+
+      const btn = document.getElementById('signup-btn');
+      document.getElementById('signup-text').textContent = 'Creating account…';
+      document.getElementById('signup-spinner').classList.remove('hidden');
+      btn.disabled = true;
+
+      try {
+        const resp = await AuthAPI.register({ fullName, email, password, role });
+        TokenStore.set(resp.token);
+        UserStore.set({ userId: resp.userId, fullName: resp.fullName, email: resp.email, role: resp.role });
+
+        showToast(`Account created! Welcome, ${resp.fullName} 🎉`, 'success');
+
+        setTimeout(() => {
+          const redirects = { Owner: 'dashboard-owner.html', Renter: 'dashboard-renter.html' };
+          window.location.href = redirects[resp.role] || 'index.html';
+        }, 800);
+      } catch (err) {
+        showToast(err.message, 'error');
+        btn.disabled = false;
+        document.getElementById('signup-text').textContent = 'Create Account';
+        document.getElementById('signup-spinner').classList.add('hidden');
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+/* =====================================================
+   Page-Specific Styles (overrides & unique layouts)
+   ===================================================== */
+
+/* ── Sort select in browse page ──────────────────── */
+.sort-select {
+  background: var(--clr-surface);
+  border: 1px solid var(--clr-border);
+  border-radius: var(--radius-md);
+  color: var(--clr-text);
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  outline: none;
+}
+
+/* ── Auth page backgrounds ───────────────────────── */
+.auth-page-bg {
+  background: radial-gradient(ellipse 80% 80% at 50% -20%, rgba(108,99,255,0.25) 0%, transparent 60%),
+              var(--clr-bg);
+}
+
+/* ── Property detail hero adjustments ───────────── */
+.detail-back-link {
+  display: inline-flex; align-items: center; gap: var(--sp-2);
+  color: var(--clr-text-2); font-size: var(--text-sm);
+  margin: var(--sp-6) 0;
+  transition: var(--transition-fast);
+}
+.detail-back-link:hover { color: var(--clr-text); }
+
+/* ── Admin table action column ───────────────────── */
+.action-cell { white-space: nowrap; }
+
+/* ── Owner property grid ──────────────────────────── */
+.owner-prop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--sp-5);
+}
+
+/* ── Loading skeleton ─────────────────────────────── */
+.skeleton {
+  background: linear-gradient(90deg, var(--clr-surface) 25%, var(--clr-surface-2) 50%, var(--clr-surface) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: var(--radius-md);
+}
+@keyframes shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ── Price tag pill ───────────────────────────────── */
+.price-pill {
+  display: inline-flex; align-items: baseline; gap: 2px;
+  background: rgba(0,212,170,0.1);
+  border: 1px solid rgba(0,212,170,0.2);
+  border-radius: var(--radius-full);
+  padding: var(--sp-1) var(--sp-3);
+}
+.price-pill .amount { font-family: var(--font-display); font-weight: 700; color: var(--clr-accent); }
+.price-pill .unit   { font-size: var(--text-xs); color: var(--clr-text-3); }
+
+/* ── Responsive dashboard overrides ──────────────── */
+@media (max-width: 768px) {
+  .metrics-grid { grid-template-columns: repeat(2, 1fr) !important; }
+  .stats-row    { grid-template-columns: repeat(2, 1fr) !important; }
+}
+@media (max-width: 480px) {
+  .metrics-grid { grid-template-columns: 1fr !important; }
+  .stats-row    { grid-template-columns: 1fr !important; }
+  .form-row, .form-row-3 { grid-template-columns: 1fr !important; }
+}

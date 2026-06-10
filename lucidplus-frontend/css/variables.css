@@ -1,0 +1,117 @@
+/* =====================================================
+   LucidPlus Design Tokens
+   ===================================================== */
+
+/* ── Dark Theme (default) ──────────────────────────── */
+:root,
+html,
+html[data-theme="dark"] {
+  /* Colors */
+  --clr-bg:          #0a0b0f;
+  --clr-bg-2:        #10121a;
+  --clr-bg-3:        #161925;
+  --clr-surface:     #1c2030;
+  --clr-surface-2:   #242840;
+  --clr-border:      rgba(255,255,255,0.08);
+  --clr-border-2:    rgba(255,255,255,0.14);
+  --clr-navbar-bg:   rgba(10,11,15,0.85);
+  --clr-navbar-bg-s: rgba(10,11,15,0.97);
+
+  --clr-primary:     #6c63ff;
+  --clr-primary-h:   #8b85ff;
+  --clr-primary-glow:rgba(108,99,255,0.35);
+
+  --clr-accent:      #00d4aa;
+  --clr-accent-h:    #00f0c2;
+  --clr-accent-glow: rgba(0,212,170,0.25);
+
+  --clr-warning:     #f59e0b;
+  --clr-danger:      #ef4444;
+  --clr-success:     #10b981;
+
+  --clr-text:        #f0f2ff;
+  --clr-text-2:      #9ca3c8;
+  --clr-text-3:      #5b6380;
+
+  /* Typography */
+  --font-sans:    'Inter', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Outfit', 'Inter', sans-serif;
+
+  --text-xs:   0.75rem;  --text-sm:   0.875rem; --text-base: 1rem;
+  --text-lg:   1.125rem; --text-xl:   1.25rem;  --text-2xl:  1.5rem;
+  --text-3xl:  1.875rem; --text-4xl:  2.25rem;  --text-5xl:  3rem;
+  --text-6xl:  3.75rem;
+
+  /* Spacing */
+  --sp-1: 0.25rem;  --sp-2: 0.5rem;   --sp-3: 0.75rem;
+  --sp-4: 1rem;     --sp-5: 1.25rem;  --sp-6: 1.5rem;
+  --sp-8: 2rem;     --sp-10: 2.5rem;  --sp-12: 3rem;
+  --sp-16: 4rem;    --sp-20: 5rem;    --sp-24: 6rem;
+
+  /* Radius */
+  --radius-sm:   0.375rem; --radius-md:  0.75rem;
+  --radius-lg:   1rem;     --radius-xl:  1.5rem;
+  --radius-2xl:  2rem;     --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-sm:  0 1px 3px rgba(0,0,0,0.4);
+  --shadow-md:  0 4px 16px rgba(0,0,0,0.5);
+  --shadow-lg:  0 8px 32px rgba(0,0,0,0.6);
+  --shadow-xl:  0 16px 48px rgba(0,0,0,0.7);
+  --shadow-primary: 0 0 30px var(--clr-primary-glow);
+  --shadow-accent:  0 0 30px var(--clr-accent-glow);
+
+  /* Transitions */
+  --transition-fast: all 0.15s ease;
+  --transition:      all 0.25s ease;
+  --transition-slow: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Gradients */
+  --gradient-primary: linear-gradient(135deg, #6c63ff 0%, #a855f7 100%);
+  --gradient-accent:  linear-gradient(135deg, #00d4aa 0%, #0ea5e9 100%);
+  --gradient-hero:    linear-gradient(135deg, #0a0b0f 0%, #161025 50%, #0a1628 100%);
+  --gradient-card:    linear-gradient(145deg, rgba(28,32,48,0.9), rgba(22,25,37,0.95));
+  --gradient-glass:   linear-gradient(135deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+
+  /* Navbar */
+  --navbar-h: 72px;
+}
+
+/* ── Light Theme ──────────────────────────────────────── */
+html[data-theme="light"],
+html.theme-light {
+  --clr-bg:          #f5f6fa;
+  --clr-bg-2:        #eef0f8;
+  --clr-bg-3:        #e4e7f3;
+  --clr-surface:     #ffffff;
+  --clr-surface-2:   #f0f2fb;
+  --clr-border:      rgba(0,0,0,0.09);
+  --clr-border-2:    rgba(0,0,0,0.16);
+  --clr-navbar-bg:   rgba(245,246,250,0.88);
+  --clr-navbar-bg-s: rgba(245,246,250,0.98);
+
+  --clr-primary:     #5b52e8;
+  --clr-primary-h:   #4840d4;
+  --clr-primary-glow:rgba(91,82,232,0.22);
+
+  --clr-accent:      #00a884;
+  --clr-accent-h:    #009070;
+  --clr-accent-glow: rgba(0,168,132,0.2);
+
+  --clr-warning:     #d97706;
+  --clr-danger:      #dc2626;
+  --clr-success:     #059669;
+
+  --clr-text:        #18192e;
+  --clr-text-2:      #454880;
+  --clr-text-3:      #8890b8;
+
+  --shadow-sm:  0 1px 4px rgba(0,0,0,0.07);
+  --shadow-md:  0 4px 16px rgba(0,0,0,0.09);
+  --shadow-lg:  0 8px 32px rgba(0,0,0,0.11);
+  --shadow-xl:  0 16px 48px rgba(0,0,0,0.14);
+
+  --gradient-hero: linear-gradient(135deg, #f0f2fa 0%, #eae8ff 50%, #e5f0ff 100%);
+  --gradient-card: linear-gradient(145deg, rgba(255,255,255,0.95), rgba(240,242,251,0.98));
+  --gradient-glass: linear-gradient(135deg, rgba(255,255,255,0.85), rgba(255,255,255,0.5));
+}

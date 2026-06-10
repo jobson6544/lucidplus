@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Add Property – LucidPlus</title>
+  <link rel="stylesheet" href="css/global.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <style>
+    body { padding-top: var(--navbar-h); }
+    .form-section { background: var(--clr-surface); border: 1px solid var(--clr-border); border-radius: var(--radius-2xl); padding: var(--sp-8); margin-bottom: var(--sp-6); }
+    .form-section-title { font-size: var(--text-xl); font-weight: 700; margin-bottom: var(--sp-6); display: flex; align-items: center; gap: var(--sp-3); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-5); }
+    .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--sp-4); }
+    .image-upload-area {
+      border: 2px dashed var(--clr-border); border-radius: var(--radius-xl);
+      padding: var(--sp-10); text-align: center; cursor: pointer;
+      transition: var(--transition-fast); background: var(--clr-bg-2);
+    }
+    .image-upload-area:hover { border-color: var(--clr-primary); background: rgba(108,99,255,0.04); }
+    .image-upload-area.drag-over { border-color: var(--clr-primary); background: rgba(108,99,255,0.08); }
+    .image-preview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--sp-3); margin-top: var(--sp-4); }
+    .image-preview { position: relative; aspect-ratio: 1; border-radius: var(--radius-md); overflow: hidden; }
+    .image-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .image-preview-remove { position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,0.6); border: none; color: white; width: 24px; height: 24px; border-radius: 50%; cursor: pointer; font-size: 0.8rem; line-height: 1; display: flex; align-items: center; justify-content: center; }
+    @media (max-width: 768px) { .form-row { grid-template-columns: 1fr; } .form-row-3 { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <div id="page-loader"><div class="spinner"></div></div>
+  <div id="toast-container"></div>
+  <header class="navbar" id="navbar"></header>
+
+  <div class="container" style="padding-top:var(--sp-8);padding-bottom:var(--sp-12)">
+    <div style="margin-bottom:var(--sp-6)">
+      <a href="dashboard-owner.html" style="color:var(--clr-text-2);font-size:var(--text-sm)">← Back to Dashboard</a>
+    </div>
+    <div style="margin-bottom:var(--sp-8)">
+      <h1 id="page-title">Add New Property 🏠</h1>
+      <p style="color:var(--clr-text-2);margin-top:var(--sp-2)">Fill in the details below. Your listing will be reviewed by our team before going live.</p>
+    </div>
+
+    <form id="property-form" novalidate>
+      <!-- Basic Info -->
+      <div class="form-section">
+        <div class="form-section-title">📝 Basic Information</div>
+        <div class="flex-col gap-5">
+          <div class="form-group">
+            <label class="form-label required">Property Title</label>
+            <input type="text" id="title" class="form-input" placeholder="e.g., Modern 2BR Downtown Apartment" required maxlength="200" />
+          </div>
+          <div class="form-group">
+            <label class="form-label required">Description</label>
+            <textarea id="description" class="form-textarea" rows="5" placeholder="Describe your property — neighborhood, highlights, nearby attractions…" required></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label required">Property Type</label>
+              <select id="property-type" class="form-select">
+                <option value="Apartment">Apartment</option>
+                <option value="House">House</option>
+                <option value="Studio">Studio</option>
+                <option value="Villa">Villa</option>
+                <option value="Condo">Condo</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label required">Rent Per Month (USD)</label>
+              <input type="number" id="rent" class="form-input" placeholder="2500" min="100" required />
+            </div>
+          </div>
+          <div class="form-row-3">
+            <div class="form-group">
+              <label class="form-label">Bedrooms</label>
+              <input type="number" id="bedrooms" class="form-input" value="1" min="0" max="20" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Bathrooms</label>
+              <input type="number" id="bathrooms" class="form-input" value="1" min="1" max="20" />
+            </div>
+            <div class="form-group">
+              <label class="form-label required">Available From</label>
+              <input type="date" id="available-from" class="form-input" required />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Location -->
+      <div class="form-section">
+        <div class="form-section-title">📍 Location</div>
+        <div class="flex-col gap-5">
+          <div class="form-group">
+            <label class="form-label required">Full Address</label>
+            <input type="text" id="address" class="form-input" placeholder="123 Main Street, City, State, ZIP" required />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Latitude (optional)</label>
+              <input type="number" id="latitude" class="form-input" placeholder="40.7128" step="any" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Longitude (optional)</label>
+              <input type="number" id="longitude" class="form-input" placeholder="-74.0060" step="any" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Amenities -->
+      <div class="form-section">
+        <div class="form-section-title">✨ Amenities</div>
+        <div class="checkbox-grid" id="amenities-grid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Images -->
+      <div class="form-section">
+        <div class="form-section-title">📸 Photos</div>
+        <p style="color:var(--clr-text-2);font-size:var(--text-sm);margin-bottom:var(--sp-4)">Upload high-quality photos to attract more renters. First image will be the cover photo.</p>
+
+        <!-- Existing saved images (shown in edit mode) -->
+        <div id="existing-images-wrapper" class="hidden">
+          <div style="font-size:var(--text-sm);font-weight:600;color:var(--clr-text-2);margin-bottom:var(--sp-3)">Saved Images</div>
+          <div class="image-preview-grid" id="existing-image-previews"></div>
+          <div style="height:1px;background:var(--clr-border);margin:var(--sp-5) 0"></div>
+        </div>
+
+        <!-- New uploads -->
+        <div class="image-upload-area" id="upload-area">
+          <div style="font-size:2.5rem;margin-bottom:var(--sp-3)">📷</div>
+          <div id="upload-label" style="font-weight:600;margin-bottom:var(--sp-2)">Click or drag images here</div>
+          <div style="font-size:var(--text-xs);color:var(--clr-text-3)">JPG, PNG, WEBP · Max 5MB each</div>
+        </div>
+        <input type="file" id="image-input" multiple accept=".jpg,.jpeg,.png,.webp" class="hidden" />
+        <div class="image-preview-grid" id="image-previews"></div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex gap-4 justify-between">
+        <a href="dashboard-owner.html" class="btn btn-outline btn-lg">Cancel</a>
+        <button type="submit" class="btn btn-primary btn-lg" id="submit-btn">
+          <span id="submit-text">Submit for Review 🚀</span>
+          <span id="submit-spinner" class="hidden" style="width:18px;height:18px;border:2px solid rgba(255,255,255,0.3);border-top-color:white;border-radius:50%;animation:spin 0.8s linear infinite"></span>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <script type="module">
+    import { renderNavbar, hideLoader, showToast, requireAuth, getParam } from './js/utils.js';
+    import { PropertiesAPI } from './js/api.js';
+
+    const AMENITIES = ['WiFi', 'Parking', 'Pool', 'Gym', 'Garden', 'Pet Friendly', 'Furnished', 'Balcony', 'Elevator', 'Doorman', 'Laundry', 'Dishwasher', 'Air Conditioning', 'Washer/Dryer', 'Storage', 'Concierge', 'Rooftop Terrace'];
+    const amenityIcons = { WiFi: '📶', Parking: '🚗', Pool: '🏊', Gym: '💪', Garden: '🌿', 'Pet Friendly': '🐾', Furnished: '🛋', Balcony: '🌅', Elevator: '🛗', Doorman: '👮', Laundry: '👕', Dishwasher: '🍽', 'Air Conditioning': '❄️', 'Washer/Dryer': '🫧', Storage: '📦', Concierge: '🎩', 'Rooftop Terrace': '🌃' };
+
+    let editId = null;
+    let pendingImages = [];
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!requireAuth(['Owner'])) return;
+      renderNavbar();
+
+      // Set min available date
+      document.getElementById('available-from').min = new Date().toISOString().split('T')[0];
+
+      // Render amenities
+      const amGrid = document.getElementById('amenities-grid');
+      amGrid.innerHTML = AMENITIES.map(a =>
+        `<label class="checkbox-item"><input type="checkbox" name="amenity" value="${a}" /> ${amenityIcons[a] || '✓'} ${a}</label>`
+      ).join('');
+
+      // Wire upload area click
+      document.getElementById('upload-area').addEventListener('click', () =>
+        document.getElementById('image-input').click()
+      );
+
+      // Event delegation for existing image remove buttons
+      document.getElementById('existing-image-previews').addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-remove-image-id]');
+        if (!btn) return;
+        const imageId = btn.dataset.removeImageId;
+        const card = document.getElementById(`existing-${imageId}`);
+        if (!card) return;
+        if (!confirm('Remove this image? This cannot be undone.')) return;
+
+        btn.disabled = true;
+        btn.textContent = '⏳';
+        try {
+          await PropertiesAPI.deleteImage(editId, imageId);
+          card.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+          card.style.opacity = '0';
+          card.style.transform = 'scale(0.8)';
+          setTimeout(() => card.remove(), 320);
+          showToast('Image removed.', 'success');
+        } catch (err) {
+          showToast(err.message || 'Failed to remove image.', 'error');
+          btn.disabled = false;
+          btn.textContent = '🗑️';
+        }
+      });
+
+      // Check if editing
+      editId = getParam('id');
+      if (editId) {
+        document.getElementById('page-title').textContent = 'Edit Property ✏️';
+        document.getElementById('submit-text').textContent = 'Save Changes';
+        try {
+          const prop = await PropertiesAPI.getById(editId);
+          prefillForm(prop);
+        } catch { showToast('Could not load property.', 'error'); }
+      }
+
+      // Image file input
+      document.getElementById('image-input').addEventListener('change', handleImageSelect);
+
+      const uploadArea = document.getElementById('upload-area');
+      uploadArea.addEventListener('dragover', (e) => { e.preventDefault(); uploadArea.classList.add('drag-over'); });
+      uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('drag-over'));
+      uploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove('drag-over');
+        handleImageFiles(Array.from(e.dataTransfer.files));
+      });
+
+      hideLoader();
+    });
+
+    function prefillForm(p) {
+      document.getElementById('title').value = p.title;
+      document.getElementById('description').value = p.description;
+      document.getElementById('property-type').value = p.propertyType;
+      document.getElementById('rent').value = p.rentPerMonth;
+      document.getElementById('bedrooms').value = p.bedrooms;
+      document.getElementById('bathrooms').value = p.bathrooms;
+      document.getElementById('available-from').value = p.availableFrom.split('T')[0];
+      document.getElementById('address').value = p.address;
+      if (p.latitude) document.getElementById('latitude').value = p.latitude;
+      if (p.longitude) document.getElementById('longitude').value = p.longitude;
+      p.amenities.forEach(a => {
+        const cb = document.querySelector(`input[value="${a}"]`);
+        if (cb) cb.checked = true;
+      });
+
+      // Show existing saved images with remove buttons (using data attributes, no onclick)
+      if (p.images && p.images.length > 0) {
+        document.getElementById('existing-images-wrapper').classList.remove('hidden');
+        document.getElementById('upload-label').textContent = 'Add more images';
+        const grid = document.getElementById('existing-image-previews');
+        grid.innerHTML = p.images.map(img => `
+          <div class="image-preview" id="existing-${img.id}">
+            <img src="${img.imageUrl}" alt="Property image"
+                 style="width:100%;height:100%;object-fit:cover"
+                 onerror="this.src=''"
+            >
+            ${img.isPrimary
+              ? '<div style="position:absolute;bottom:4px;left:4px;background:rgba(0,212,170,0.9);color:#fff;font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px">★ Cover</div>'
+              : ''}
+            <button type="button"
+              class="image-preview-remove"
+              data-remove-image-id="${img.id}"
+              title="Remove this image"
+              style="background:rgba(220,38,38,0.85);width:28px;height:28px;font-size:15px;border:none;border-radius:50%;position:absolute;top:4px;right:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:white">
+              🗑️
+            </button>
+          </div>`).join('');
+      }
+    }
+
+    function handleImageSelect(e) { handleImageFiles(Array.from(e.target.files)); }
+
+    function handleImageFiles(files) {
+      files.filter(f => f.size <= 5 * 1024 * 1024).forEach(file => {
+        pendingImages.push(file);
+        const reader = new FileReader();
+        reader.onload = (e) => renderImagePreview(e.target.result, pendingImages.length - 1);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderImagePreview(src, idx) {
+      const previews = document.getElementById('image-previews');
+      const div = document.createElement('div');
+      div.className = 'image-preview'; div.id = `preview-${idx}`;
+      div.innerHTML = `<img src="${src}" alt="Preview"><button type="button" class="image-preview-remove" onclick="removeImage(${idx})">✕</button>`;
+      previews.appendChild(div);
+    }
+
+    window.removeImage = (idx) => {
+      pendingImages[idx] = null;
+      document.getElementById(`preview-${idx}`)?.remove();
+    };
+
+    document.getElementById('property-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const amenities = Array.from(document.querySelectorAll('input[name="amenity"]:checked')).map(cb => cb.value);
+
+      const body = {
+        title: document.getElementById('title').value.trim(),
+        description: document.getElementById('description').value.trim(),
+        address: document.getElementById('address').value.trim(),
+        latitude: parseFloat(document.getElementById('latitude').value) || null,
+        longitude: parseFloat(document.getElementById('longitude').value) || null,
+        rentPerMonth: parseFloat(document.getElementById('rent').value),
+        propertyType: document.getElementById('property-type').value,
+        bedrooms: parseInt(document.getElementById('bedrooms').value) || 0,
+        bathrooms: parseInt(document.getElementById('bathrooms').value) || 1,
+        availableFrom: document.getElementById('available-from').value,
+        amenities
+      };
+
+      if (!body.title || !body.description || !body.address || !body.availableFrom) {
+        showToast('Please fill all required fields.', 'warning'); return;
+      }
+
+      const btn = document.getElementById('submit-btn');
+      document.getElementById('submit-text').textContent = 'Submitting…';
+      document.getElementById('submit-spinner').classList.remove('hidden');
+      btn.disabled = true;
+
+      try {
+        let prop;
+        if (editId) {
+          prop = await PropertiesAPI.update(editId, body);
+        } else {
+          prop = await PropertiesAPI.create(body);
+        }
+
+        // Upload images
+        const imgs = pendingImages.filter(Boolean);
+        for (const file of imgs) {
+          const fd = new FormData(); fd.append('file', file);
+          await PropertiesAPI.uploadImage(prop.id, fd).catch(() => {});
+        }
+
+        showToast(editId ? 'Property updated!' : 'Property submitted for review! 🎉', 'success');
+        setTimeout(() => window.location.href = 'dashboard-owner.html', 1200);
+      } catch (err) {
+        showToast(err.message, 'error');
+        btn.disabled = false;
+        document.getElementById('submit-text').textContent = editId ? 'Save Changes' : 'Submit for Review 🚀';
+        document.getElementById('submit-spinner').classList.add('hidden');
+      }
+    });
+  </script>
+</body>
+</html>

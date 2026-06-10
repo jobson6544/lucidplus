@@ -1,0 +1,34 @@
+# ── Build output ──────────────────────────────────────
+**/bin/
+**/obj/
+
+# ── Visual Studio / VS Code ───────────────────────────
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# ── User uploads (don't commit property photos) ───────
+LucidPlus.API/wwwroot/uploads/*
+!LucidPlus.API/wwwroot/uploads/.gitkeep
+
+# ── Secrets / environment-specific config ─────────────
+# Uncomment if you store secrets here:
+# appsettings.Development.json
+
+# ── OS files ──────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── NuGet ─────────────────────────────────────────────
+*.nupkg
+.nuget/
+
+# ── Logs ──────────────────────────────────────────────
+*.log
+
+# ── Dev/AI generated docs (not part of the app) ───────
+Objective.md
+project_explanation.md

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Profile – LucidPlus</title>
+  <link rel="stylesheet" href="css/global.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <style>
+    body { padding-top: var(--navbar-h); }
+    .profile-layout { display: grid; grid-template-columns: 300px 1fr; gap: var(--sp-8); padding: var(--sp-8) 0; }
+
+    /* Avatar card */
+    .avatar-card {
+      background: var(--clr-surface); border: 1px solid var(--clr-border);
+      border-radius: var(--radius-2xl); padding: var(--sp-8);
+      text-align: center; position: sticky; top: calc(var(--navbar-h) + var(--sp-4));
+      height: fit-content;
+    }
+    .profile-avatar {
+      width: 96px; height: 96px; border-radius: 50%;
+      background: var(--gradient-primary);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-display); font-size: var(--text-3xl); font-weight: 800; color: white;
+      margin: 0 auto var(--sp-4);
+      box-shadow: 0 8px 32px var(--clr-primary-glow);
+    }
+    .profile-name { font-size: var(--text-xl); font-weight: 700; margin-bottom: var(--sp-1); }
+    .profile-email { font-size: var(--text-sm); color: var(--clr-text-3); margin-bottom: var(--sp-4); }
+    .profile-role-badge { margin-bottom: var(--sp-6); }
+    .profile-meta { font-size: var(--text-xs); color: var(--clr-text-3); }
+    .profile-meta span { display: block; margin-bottom: var(--sp-1); }
+    .profile-nav { display: flex; flex-direction: column; gap: var(--sp-1); margin-top: var(--sp-6); border-top: 1px solid var(--clr-border); padding-top: var(--sp-6); text-align: left; }
+    .profile-nav a {
+      display: flex; align-items: center; gap: var(--sp-3);
+      padding: var(--sp-3) var(--sp-4); border-radius: var(--radius-md);
+      color: var(--clr-text-2); font-size: var(--text-sm); font-weight: 500;
+      transition: var(--transition-fast);
+    }
+    .profile-nav a:hover { background: var(--clr-bg-2); color: var(--clr-text); }
+
+    /* Info card */
+    .info-card {
+      background: var(--clr-surface); border: 1px solid var(--clr-border);
+      border-radius: var(--radius-2xl); padding: var(--sp-8); margin-bottom: var(--sp-6);
+    }
+    .info-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--sp-6); }
+    .info-card-header h3 { font-size: var(--text-xl); }
+    .info-row { display: grid; grid-template-columns: 160px 1fr; gap: var(--sp-4); align-items: center; padding: var(--sp-4) 0; border-bottom: 1px solid var(--clr-border); }
+    .info-row:last-child { border-bottom: none; }
+    .info-label { font-size: var(--text-sm); color: var(--clr-text-3); font-weight: 500; }
+    .info-value { font-size: var(--text-sm); color: var(--clr-text); }
+
+    /* Password form */
+    .danger-zone { background: rgba(239,68,68,0.05); border: 1px solid rgba(239,68,68,0.2); border-radius: var(--radius-2xl); padding: var(--sp-8); }
+    .danger-zone h3 { color: var(--clr-danger); margin-bottom: var(--sp-2); }
+
+    @media (max-width: 768px) {
+      .profile-layout { grid-template-columns: 1fr; }
+      .avatar-card { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <div id="page-loader"><div class="spinner"></div></div>
+  <div id="toast-container"></div>
+  <header class="navbar" id="navbar"></header>
+
+  <div class="container">
+    <div class="profile-layout">
+
+      <!-- Left: Avatar & nav -->
+      <div>
+        <div class="avatar-card">
+          <div class="profile-avatar" id="avatar-initials">?</div>
+          <div class="profile-name" id="profile-name">—</div>
+          <div class="profile-email" id="profile-email">—</div>
+          <div class="profile-role-badge" id="profile-role-badge"></div>
+          <div class="profile-meta">
+            <span>Member since <strong id="profile-joined">—</strong></span>
+          </div>
+          <nav class="profile-nav" id="dash-link-nav"></nav>
+        </div>
+      </div>
+
+      <!-- Right: Info & settings -->
+      <div>
+
+        <!-- Account Info -->
+        <div class="info-card">
+          <div class="info-card-header">
+            <h3>👤 Account Information</h3>
+            <button class="btn btn-outline btn-sm" id="edit-toggle-btn" onclick="toggleEdit()">✏️ Edit</button>
+          </div>
+
+          <!-- View mode -->
+          <div id="view-mode">
+            <div class="info-row"><div class="info-label">Full Name</div><div class="info-value" id="view-name">—</div></div>
+            <div class="info-row"><div class="info-label">Email</div><div class="info-value" id="view-email">—</div></div>
+            <div class="info-row"><div class="info-label">Role</div><div class="info-value" id="view-role">—</div></div>
+            <div class="info-row"><div class="info-label">Account Status</div><div class="info-value"><span class="badge badge-success">✓ Active</span></div></div>
+          </div>
+
+          <!-- Edit mode (hidden by default) -->
+          <div id="edit-mode" class="hidden">
+            <form id="profile-form" class="flex-col gap-5" novalidate>
+              <div class="form-group">
+                <label class="form-label required">Full Name</label>
+                <input type="text" id="edit-name" class="form-input" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Email</label>
+                <input type="email" id="edit-email" class="form-input" disabled style="opacity:0.5;cursor:not-allowed" />
+                <span style="font-size:var(--text-xs);color:var(--clr-text-3)">Email cannot be changed.</span>
+              </div>
+              <div class="flex gap-3">
+                <button type="submit" class="btn btn-primary" id="save-profile-btn">Save Changes</button>
+                <button type="button" class="btn btn-ghost" onclick="toggleEdit()">Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Change Password -->
+        <div class="info-card">
+          <div class="info-card-header">
+            <h3>🔒 Change Password</h3>
+          </div>
+          <form id="password-form" class="flex-col gap-5" novalidate>
+            <div class="form-group">
+              <label class="form-label required">Current Password</label>
+              <input type="password" id="current-pw" class="form-input" placeholder="Your current password" />
+            </div>
+            <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4)">
+              <div class="form-group">
+                <label class="form-label required">New Password</label>
+                <input type="password" id="new-pw" class="form-input" placeholder="Min 8 characters" />
+              </div>
+              <div class="form-group">
+                <label class="form-label required">Confirm New Password</label>
+                <input type="password" id="confirm-pw" class="form-input" placeholder="Repeat new password" />
+              </div>
+            </div>
+            <div>
+              <button type="submit" class="btn btn-primary" id="change-pw-btn">Update Password</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Danger zone -->
+        <div class="danger-zone">
+          <h3>⚠️ Danger Zone</h3>
+          <p style="color:var(--clr-text-2);font-size:var(--text-sm);margin:var(--sp-3) 0 var(--sp-4)">
+            Signing out will clear your session. You will need to log in again to access your account.
+          </p>
+          <button class="btn btn-danger" onclick="window.lucidLogout()">Sign Out of All Sessions</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { renderNavbar, hideLoader, showToast, requireAuth, formatDate, getInitials } from './js/utils.js';
+    import { UserStore } from './js/api.js';
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (!requireAuth()) return;
+      const user = UserStore.get();
+      renderNavbar();
+
+      // Fill UI
+      document.getElementById('avatar-initials').textContent = getInitials(user.fullName);
+      document.getElementById('profile-name').textContent = user.fullName;
+      document.getElementById('profile-email').textContent = user.email;
+
+      const roleColors = { Admin: 'badge-primary', Owner: 'badge-accent', Renter: 'badge-muted' };
+      const roleEmoji  = { Admin: '⚙️', Owner: '🏠', Renter: '🔍' };
+      document.getElementById('profile-role-badge').innerHTML = `<span class="badge ${roleColors[user.role]}">${roleEmoji[user.role]} ${user.role}</span>`;
+
+      // View mode values
+      document.getElementById('view-name').textContent = user.fullName;
+      document.getElementById('view-email').textContent = user.email;
+      document.getElementById('view-role').textContent = user.role;
+
+      // Edit mode prefill
+      document.getElementById('edit-name').value = user.fullName;
+      document.getElementById('edit-email').value = user.email;
+
+      // Dashboard link
+      const dashLinks = { Admin: 'dashboard-admin.html', Owner: 'dashboard-owner.html', Renter: 'dashboard-renter.html' };
+      const dashIcons = { Admin: '⚙️', Owner: '🏠', Renter: '🔍' };
+      document.getElementById('dash-link-nav').innerHTML = `
+        <a href="${dashLinks[user.role]}">${dashIcons[user.role]} My Dashboard</a>
+        ${user.role === 'Owner' ? '<a href="add-property.html">➕ Add Property</a>' : ''}
+        ${user.role === 'Renter' ? '<a href="dashboard-renter.html?tab=bookings">📋 My Bookings</a>' : ''}
+      `;
+
+      // Joined date — not in UserStore, show a placeholder
+      document.getElementById('profile-joined').textContent = 'LucidPlus';
+
+      hideLoader();
+    });
+
+    // ── Edit toggle ───────────────────────────────────────
+    window.toggleEdit = () => {
+      const editMode = document.getElementById('edit-mode');
+      const viewMode = document.getElementById('view-mode');
+      const isEditing = !editMode.classList.contains('hidden');
+      editMode.classList.toggle('hidden', isEditing);
+      viewMode.classList.toggle('hidden', !isEditing);
+      document.getElementById('edit-toggle-btn').textContent = isEditing ? '✏️ Edit' : '✕ Cancel';
+    };
+
+    // ── Save profile (local only – updates sessionStorage display name) ───
+    document.getElementById('profile-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const newName = document.getElementById('edit-name').value.trim();
+      if (!newName) { showToast('Name cannot be empty.', 'warning'); return; }
+
+      // Update stored user
+      const user = UserStore.get();
+      user.fullName = newName;
+      UserStore.set(user);
+
+      // Refresh displayed values
+      document.getElementById('profile-name').textContent = newName;
+      document.getElementById('view-name').textContent = newName;
+      document.getElementById('avatar-initials').textContent = newName.split(' ').map(n=>n[0]).join('').toUpperCase().slice(0,2);
+
+      showToast('Profile updated!', 'success');
+      toggleEdit();
+    });
+
+    // ── Change password (calls API) ───────────────────────
+    document.getElementById('password-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const currentPw = document.getElementById('current-pw').value;
+      const newPw = document.getElementById('new-pw').value;
+      const confirmPw = document.getElementById('confirm-pw').value;
+
+      if (!currentPw || !newPw || !confirmPw) { showToast('All password fields are required.', 'warning'); return; }
+      if (newPw.length < 8) { showToast('New password must be at least 8 characters.', 'warning'); return; }
+      if (newPw !== confirmPw) { showToast('New passwords do not match.', 'error'); return; }
+
+      const btn = document.getElementById('change-pw-btn');
+      btn.disabled = true; btn.textContent = 'Updating…';
+
+      try {
+        const { TokenStore } = await import('./js/api.js');
+        const user = UserStore.get();
+        const res = await fetch('/api/auth/change-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${TokenStore.get()}` },
+          body: JSON.stringify({ currentPassword: currentPw, newPassword: newPw })
+        });
+        if (!res.ok) { const d = await res.json(); throw new Error(d.message); }
+        showToast('Password changed successfully! 🎉', 'success');
+        document.getElementById('password-form').reset();
+      } catch (err) {
+        showToast(err.message || 'Failed to change password.', 'error');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Update Password';
+      }
+    });
+  </script>
+</body>
+</html>

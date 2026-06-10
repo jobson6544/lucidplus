@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Owner Dashboard – LucidPlus</title>
+  <link rel="stylesheet" href="css/global.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <style>
+    body { padding-top: var(--navbar-h); }
+    .dash-header { padding: var(--sp-8) 0 var(--sp-6); border-bottom: 1px solid var(--clr-border); margin-bottom: var(--sp-8); }
+    .dash-header h1 { font-size: var(--text-3xl); }
+    .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-4); margin-bottom: var(--sp-8); }
+    .prop-manage-card {
+      background: var(--clr-surface); border: 1px solid var(--clr-border); border-radius: var(--radius-xl);
+      overflow: hidden; transition: var(--transition);
+    }
+    .prop-manage-card:hover { border-color: var(--clr-border-2); box-shadow: var(--shadow-md); }
+    .prop-manage-img { height: 160px; overflow: hidden; background: var(--clr-bg-3); }
+    .prop-manage-img img { width: 100%; height: 100%; object-fit: cover; }
+    .prop-manage-body { padding: var(--sp-4); }
+    .prop-manage-actions { display: flex; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--clr-border); background: var(--clr-bg-2); }
+
+    @media (max-width: 900px) { .stats-row { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 480px) { .stats-row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div id="page-loader"><div class="spinner"></div></div>
+  <div id="toast-container"></div>
+  <header class="navbar" id="navbar"></header>
+
+  <div class="container">
+    <div class="dash-header">
+      <div class="flex justify-between items-center flex-wrap gap-4">
+        <div>
+          <h1>Owner Dashboard 🏠</h1>
+          <p id="welcome-msg" style="color:var(--clr-text-2);margin-top:var(--sp-2)">Manage your properties and bookings</p>
+        </div>
+        <a href="add-property.html" class="btn btn-primary btn-lg">+ Add New Property</a>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-icon">🏠</div><div class="stat-value" id="s-total">0</div><div class="stat-label">Total Properties</div></div>
+      <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-value" id="s-active">0</div><div class="stat-label">Active & Approved</div></div>
+      <div class="stat-card"><div class="stat-icon">📋</div><div class="stat-value" id="s-pending">0</div><div class="stat-label">Pending Bookings</div></div>
+      <div class="stat-card"><div class="stat-icon">🎉</div><div class="stat-value" id="s-confirmed">0</div><div class="stat-label">Confirmed Bookings</div></div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs" style="margin-bottom:var(--sp-6)">
+      <button class="tab-btn active" data-tab="properties">🏠 My Properties</button>
+      <button class="tab-btn" data-tab="bookings">📋 Booking Requests</button>
+    </div>
+
+    <!-- Properties Tab -->
+    <div class="tab-panel active" id="panel-properties">
+      <div id="properties-container">
+        <div class="empty-state"><div class="spinner" style="margin:0 auto"></div></div>
+      </div>
+    </div>
+
+    <!-- Bookings Tab -->
+    <div class="tab-panel" id="panel-bookings">
+      <div id="bookings-container">
+        <div class="empty-state"><div class="spinner" style="margin:0 auto"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { renderNavbar, hideLoader, showToast, requireAuth, formatCurrency, formatDate, getStatusBadge, getApprovalBadge, getPropertyTypeBadge } from './js/utils.js';
+    import { PropertiesAPI, BookingsAPI } from './js/api.js';
+    import { UserStore } from './js/api.js';
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!requireAuth(['Owner'])) return;
+      const user = UserStore.get();
+      renderNavbar();
+      document.getElementById('welcome-msg').textContent = `Welcome back, ${user.fullName}!`;
+
+      await Promise.all([loadProperties(), loadBookings()]);
+      hideLoader();
+
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+        });
+      });
+    });
+
+    async function loadProperties() {
+      try {
+        const props = await PropertiesAPI.getMy();
+        document.getElementById('s-total').textContent = props.length;
+        document.getElementById('s-active').textContent = props.filter(p => p.isActive && p.isApproved).length;
+
+        const container = document.getElementById('properties-container');
+        if (!props.length) {
+          container.innerHTML = `<div class="empty-state"><div class="empty-icon">🏠</div><h3>No properties yet</h3><p>Add your first property to start getting bookings!</p><a href="add-property.html" class="btn btn-primary mt-4">+ Add Property</a></div>`;
+          return;
+        }
+        container.innerHTML = `<div class="grid-3">${props.map(p => renderPropertyManageCard(p)).join('')}</div>`;
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    function renderPropertyManageCard(p) {
+      return `
+      <div class="prop-manage-card">
+        <div class="prop-manage-img">
+          ${p.primaryImage ? `<img src="${p.primaryImage}" alt="${p.title}">` : '<div class="img-placeholder" style="height:100%"><span class="icon">🏠</span></div>'}
+        </div>
+        <div class="prop-manage-body">
+          <div style="display:flex;gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-2)">${getApprovalBadge(p.isApproved, p.isActive)} ${getPropertyTypeBadge(p.propertyType)}</div>
+          <div style="font-weight:600;margin-bottom:var(--sp-1)">${p.title}</div>
+          <div style="font-size:var(--text-xs);color:var(--clr-text-3);margin-bottom:var(--sp-2)">📍 ${p.address}</div>
+          <div style="font-size:var(--text-lg);font-weight:700;color:var(--clr-accent)">${formatCurrency(p.rentPerMonth)}<span style="font-size:var(--text-xs);color:var(--clr-text-3)">/mo</span></div>
+        </div>
+        <div class="prop-manage-actions">
+          <a href="add-property.html?id=${p.id}" class="btn btn-outline btn-sm">✏️ Edit</a>
+          <a href="property-detail.html?id=${p.id}" class="btn btn-ghost btn-sm">👁 View</a>
+          <button class="btn btn-danger btn-sm" onclick="deleteProperty('${p.id}', '${p.title.replace(/'/g,"\\'")}')">🗑 Delete</button>
+        </div>
+      </div>`;
+    }
+
+    async function loadBookings() {
+      try {
+        const bookings = await BookingsAPI.getIncoming();
+        const pending = bookings.filter(b => b.status === 'Pending').length;
+        const confirmed = bookings.filter(b => b.status === 'Confirmed').length;
+        document.getElementById('s-pending').textContent = pending;
+        document.getElementById('s-confirmed').textContent = confirmed;
+
+        const container = document.getElementById('bookings-container');
+        if (!bookings.length) {
+          container.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><h3>No bookings yet</h3><p>Booking requests from renters will appear here.</p></div>';
+          return;
+        }
+        container.innerHTML = `
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead><tr>
+                <th>Property</th><th>Renter</th><th>Move-in</th><th>Duration</th><th>Total</th><th>Status</th><th>Actions</th>
+              </tr></thead>
+              <tbody>
+                ${bookings.map(b => `
+                <tr>
+                  <td style="color:var(--clr-text);font-weight:500">${b.propertyTitle}</td>
+                  <td>
+                    <div style="font-weight:500">${b.renterName}</div>
+                    <div style="font-size:var(--text-xs);color:var(--clr-text-3)">${b.renterEmail}</div>
+                  </td>
+                  <td>${formatDate(b.moveInDate)}</td>
+                  <td>${b.durationMonths} mo</td>
+                  <td style="color:var(--clr-accent);font-weight:600">${formatCurrency(b.totalAmount)}</td>
+                  <td>${getStatusBadge(b.status)}</td>
+                  <td>
+                    ${b.status === 'Pending' ? `
+                    <div class="flex gap-2">
+                      <button class="btn btn-success btn-sm" onclick="updateBooking('${b.id}','approve')">✅ Approve</button>
+                      <button class="btn btn-danger btn-sm" onclick="updateBooking('${b.id}','reject')">❌ Reject</button>
+                    </div>` : '<span style="color:var(--clr-text-3);font-size:var(--text-xs)">Resolved</span>'}
+                  </td>
+                </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>`;
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    window.deleteProperty = async (id, title) => {
+      if (!confirm(`Delete "${title}"? This cannot be undone.`)) return;
+      try {
+        await PropertiesAPI.delete(id);
+        showToast('Property deleted.', 'success');
+        loadProperties();
+      } catch (err) { showToast(err.message, 'error'); }
+    };
+
+    window.updateBooking = async (id, action) => {
+      try {
+        if (action === 'approve') await BookingsAPI.approve(id);
+        else await BookingsAPI.reject(id);
+        showToast(`Booking ${action}d successfully!`, 'success');
+        loadBookings();
+      } catch (err) { showToast(err.message, 'error'); }
+    };
+  </script>
+</body>
+</html>
